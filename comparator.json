@@ -1,0 +1,1 @@
+{"challenge_module":"Challenge","definition_names":["Nat.Full","Finset.Coprime","Erdos939.Erdos939Sums"],"enable_nanoda":true,"permitted_axioms":["propext","Quot.sound","Classical.choice"],"solution_module":"Solution","theorem_names":["Erdos939.erdos_939.variants.seven","Erdos939.erdos_939.variants.eight"]}

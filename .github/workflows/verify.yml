@@ -1,0 +1,26 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Statement / falsifier checks
+        run: python3 scripts/check-statements.py
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Build Challenge and Solution
+        run: lake build
+      - name: Axiom audit (standard axioms only)
+        run: |
+          lake env lean Solution.lean > /tmp/axioms.txt 2>&1
+          cat /tmp/axioms.txt
+          grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" /tmp/axioms.txt

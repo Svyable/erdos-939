@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# DRAFT — not submitted. Palomar submission is Sven's per-action decision.
+version: "v0.4"
+
+project:
+  name: "Erdős Problem 939, variants seven and eight: r-full summand examples for r = 7, 8"
+  description: >
+    Lean 4 formalization of Erdős Problem 939 variants
+    erdos_939.variants.seven and erdos_939.variants.eight as stated in
+    google-deepmind/formal-conjectures
+    (FormalConjectures/ErdosProblems/939.lean, main 9c07ad10, verified
+    live 2026-12-12): there exist r - 2 distinct positive coprime
+    r-full numbers whose sum is r-full, for r = 7 (5 summands) and
+    r = 8 (6 summands). Existence for r = 7 and r = 8 is due to
+    Cambie, recorded on erdosproblems.com/939 (Cambie's explicit
+    examples are not reproduced there). The proof uses explicit
+    instances of the binomial construction recorded in the site
+    comments (GPT-5.5 Pro, prompted by Liam Price),
+    (X+Y)^r = (X-Y)^r + sum over odd j of 2*C(r,j) X^(r-j) Y^j, with
+    parameters optimized for this package: r = 7 with
+    X = 5^4*7^3 = 214375, Y = 2^6*3^7 = 139968 (summands in factored
+    form 74407^7, 2^7*3^7*5^24*7^19, 2^19*3^21*5^17*7^13,
+    2^31*3^36*5^8*7^7, 2^43*3^49; sum 354343^7); r = 8 with
+    X = 7^8 = 5764801, Y = 2^4 = 16 and the j = 3 term split as
+    14*X^5*Y^3 + 98*X^5*Y^3 (summands 5764785^8, 2^8*7^56,
+    2^13*7^41, 2^13*7^42, 2^24*7^25, 2^32*7^8; sum 5764817^8).
+    Definitions (Nat.Full, Finset.Coprime, Erdos939Sums) are copied
+    verbatim from formal-conjectures / FormalConjecturesForMathlib
+    (Apache License 2.0); the proof is original to this package —
+    formal-conjectures states both variants as sorry with no
+    formal_proof link, and a Palomar registry scan on 2026-12-12
+    (q=erdos_939) found 0 entries. Classical formalization — not new
+    mathematics, not a novel resolution. Not claimed: the main
+    problem, r = 4 (no example known), r = 5 (already proved in
+    formal-conjectures as erdos_939.variants.examples), infinitude
+    for r >= 6, finiteness, triples, Euler.
+  authors:
+    - "Sven Hardy Benson"
+  license: "Apache-2.0 (definitions); proof original to this package"
+  responsible_maintainers:
+    - "Sven Hardy Benson"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11D41"]
+
+sources:
+  - title: "Erdős Problem 939"
+    authors: ["Thomas F. Bloom"]
+    id: "erdosproblems-939"
+    type: "website"
+    location: "https://www.erdosproblems.com/939"
+    relationship: "formalizes"
+    note: "Records Cambie's examples for r = 5, 7, 8 (r = 8 even with 5 summands) and the GPT-5.5 Pro (prompted by Liam Price) binomial construction giving infinitely many examples for every r >= 6, in the comments."
+    author_endorsement: "n/a"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/939.lean"
+    relationship: "adapts"
+    note: "Statements and definitions copied verbatim (Apache-2.0) at main 9c07ad10; both variants are sorry there with no formal_proof link (checked 2026-12-12). Nat.Full and Finset.Coprime copied verbatim from FormalConjecturesForMathlib (Data/Nat/Full.lean, Data/Nat/Prime/Finset.lean)."
