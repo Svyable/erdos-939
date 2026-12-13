@@ -30,6 +30,7 @@ DEFS = ["Full", "Finset.Coprime", "Erdos939Sums"]
 SIGS = [
     "theorem erdos_939.variants.seven : (Erdos939Sums 7).Nonempty",
     "theorem erdos_939.variants.eight : (Erdos939Sums 8).Nonempty",
+    "theorem erdos_939.variants.finite : ¬ ∀ r ≥ 4, (Erdos939Sums r).Finite",
 ]
 
 
@@ -55,7 +56,7 @@ def check_text(challenge: str, solution: str) -> list[str]:
                 errors.append(f"{label}: exact signature '{sig}' missing")
     code = re.sub(r"/-.*?-/", "", solution, flags=re.S)
     code = re.sub(r"--.*", "", code)
-    for bad in ["sorry", "native_decide", "axiom "]:
+    for bad in ["sorry", "native_decide", "axiom ", "admit"]:
         if bad in code:
             errors.append(f"Solution: forbidden token '{bad}' present")
     return errors
