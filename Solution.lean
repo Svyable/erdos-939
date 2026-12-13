@@ -238,31 +238,29 @@ private theorem self_le_six_pow (a : ℕ) (ha : 0 < a) : a ≤ a^6 := by
     _ ≤ a*a^5 := Nat.mul_le_mul_left a (by omega)
     _ = a^6 := by ring
 
-/-- Four distinct positive six-full summands, coprime as a set, with
-six-full total, exceeding any prescribed bound. -/
-theorem six_full_unbounded (M : ℕ) :
+/-- Symbolic construction, separating number-theoretic certificates from numerical specialization. -/
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 1000000 in
+private theorem six_full_family (M q B X Y : ℕ)
+    (hq : q.Prime) (hB : 0 < B) (hqB : B < q) (hM : M < q)
+    (hXeq : X = q^6) (hYeq : Y = B^6) (hlarge : 1000*Y < X)
+    (h12 : 12 ∣ Y) (h40 : 40 ∣ Y^3) (h12five : 12 ∣ Y^5) :
     ∃ S ∈ Erdos939Sums 6, M < ∑ s ∈ S, s := by
   classical
-  obtain ⟨q,hqbound,hq⟩ := Nat.exists_infinite_primes (M+1000*30^6+1)
-  let X : ℕ := q^6
-  let Y : ℕ := 30^6
   let a : ℕ := (X-Y)^6
   let b : ℕ := 12*X^5*Y
   let c : ℕ := 40*X^3*Y^3
   let d : ℕ := 12*X*Y^5
   let S : Finset ℕ := {a,b,c,d}
-  have hqX : q ≤ X := self_le_six_pow q hq.pos
-  have hY : 0 < Y := by norm_num [Y]
-  have hlarge : 1000*Y < X := by
-    dsimp [Y] at *
-    omega
+  have hqX : q ≤ X := by rw [hXeq]; exact self_le_six_pow q hq.pos
+  have hY : 0 < Y := by rw [hYeq]; exact pow_pos hB _
   have hYX : Y < X := by omega
   have hX : 0 < X := by omega
   have hZ : 0 < X-Y := by omega
-  have ha0 : 0 < a := by dsimp [a]; positivity
-  have hb0 : 0 < b := by dsimp [b]; positivity
-  have hc0 : 0 < c := by dsimp [c]; positivity
-  have hd0 : 0 < d := by dsimp [d]; positivity
+  have ha0 : 0 < a := pow_pos hZ _
+  have hb0 : 0 < b := Nat.mul_pos (Nat.mul_pos (by decide) (pow_pos hX _)) hY
+  have hc0 : 0 < c := Nat.mul_pos (Nat.mul_pos (by decide) (pow_pos hX _)) (pow_pos hY _)
+  have hd0 : 0 < d := Nat.mul_pos (Nat.mul_pos (by decide) hX) (pow_pos hY _)
   have hhalf : X ≤ 2*(X-Y) := by omega
   have hpow : X^5 ≤ (2*(X-Y))^5 := by gcongr
   have hcoeff : 12*Y*2^5 < X-Y := by omega
@@ -271,7 +269,7 @@ theorem six_full_unbounded (M : ℕ) :
       b = (12*Y)*X^5 := by dsimp [b]; ring
       _ ≤ (12*Y)*(2*(X-Y))^5 := Nat.mul_le_mul_left _ hpow
       _ = (12*Y*2^5)*(X-Y)^5 := by ring
-      _ < (X-Y)*(X-Y)^5 := Nat.mul_lt_mul_of_pos_right hcoeff (by positivity)
+      _ < (X-Y)*(X-Y)^5 := Nat.mul_lt_mul_of_pos_right hcoeff (pow_pos hZ _)
       _ = a := by dsimp [a]; ring
   have htwo : 2*Y < X := by omega
   have hsq : 4*Y^2 < X^2 := by
@@ -283,13 +281,13 @@ theorem six_full_unbounded (M : ℕ) :
     have h : 40*Y^2 < 12*X^2 := by omega
     calc
       c = (40*Y^2)*(X^3*Y) := by dsimp [c]; ring
-      _ < (12*X^2)*(X^3*Y) := Nat.mul_lt_mul_of_pos_right h (by positivity)
+      _ < (12*X^2)*(X^3*Y) := Nat.mul_lt_mul_of_pos_right h (Nat.mul_pos (pow_pos hX _) hY)
       _ = b := by dsimp [b]; ring
   have hdc : d < c := by
     have h : 12*Y^2 < 40*X^2 := by omega
     calc
       d = (12*Y^2)*(X*Y^3) := by dsimp [d]; ring
-      _ < (40*X^2)*(X*Y^3) := Nat.mul_lt_mul_of_pos_right h (by positivity)
+      _ < (40*X^2)*(X*Y^3) := Nat.mul_lt_mul_of_pos_right h (Nat.mul_pos hX (pow_pos hY _))
       _ = c := by dsimp [c]; ring
   have hab : a ≠ b := ne_of_gt hba
   have hac : a ≠ c := ne_of_gt (hcb.trans hba)
@@ -307,7 +305,7 @@ theorem six_full_unbounded (M : ℕ) :
     have hXY : p ∣ X ∨ p ∣ Y := by
       rcases hp.dvd_mul.mp hpb' with h | h
       · rcases hp.dvd_mul.mp h with h | h
-        · exact Or.inr (h.trans (by norm_num [Y] : 12 ∣ Y))
+        · exact Or.inr (h.trans h12)
         · exact Or.inl (hp.dvd_of_dvd_pow h)
       · exact Or.inr h
     have hboth : p ∣ X ∧ p ∣ Y := by
@@ -318,11 +316,11 @@ theorem six_full_unbounded (M : ℕ) :
       · refine ⟨?_, h⟩
         have hh := Nat.dvd_add hpZ h
         rwa [Nat.sub_add_cancel (le_of_lt hYX)] at hh
-    have hpq : p ∣ q := hp.dvd_of_dvd_pow (show p ∣ q^6 from hboth.1)
-    have hp30 : p ∣ 30 := hp.dvd_of_dvd_pow (show p ∣ 30^6 from hboth.2)
+    have hpq : p ∣ q := hp.dvd_of_dvd_pow (hXeq ▸ hboth.1)
+    have hpB : p ∣ B := hp.dvd_of_dvd_pow (hYeq ▸ hboth.2)
     rcases (Nat.dvd_prime hq).mp hpq with h | h
-    · exact h ▸ dvd_refl 1
-    · have hp_le := Nat.le_of_dvd (by decide : 0 < 30) hp30
+    · subst p; exact dvd_refl 1
+    · have hp_le := Nat.le_of_dvd hB hpB
       omega
   have hgcd : S.Coprime := by
     have haS : a ∈ S := by simp [S]
@@ -343,28 +341,28 @@ theorem six_full_unbounded (M : ℕ) :
   have hfa : (6).Full a := full_pow (ne_of_gt hZ)
   have hfb : (6).Full b := by
     apply full_absorb
-    · exact full_pow_multiple 6 q 5 hq.ne_zero
-    · exact full_pow (by decide : (30:ℕ) ≠ 0)
-    · positivity
-    · positivity
-    · norm_num [Y]
+    · rw [hXeq]; exact full_pow_multiple 6 q 5 hq.ne_zero
+    · rw [hYeq]; exact full_pow (ne_of_gt hB)
+    · exact pow_ne_zero _ (ne_of_gt hX)
+    · exact ne_of_gt hY
+    · exact h12
   have hfc : (6).Full c := by
     apply full_absorb
-    · exact full_pow_multiple 6 q 3 hq.ne_zero
-    · exact full_pow_multiple 6 30 3 (by decide)
-    · positivity
-    · positivity
-    · norm_num [Y]
+    · rw [hXeq]; exact full_pow_multiple 6 q 3 hq.ne_zero
+    · rw [hYeq]; exact full_pow_multiple 6 B 3 (ne_of_gt hB)
+    · exact pow_ne_zero _ (ne_of_gt hX)
+    · exact pow_ne_zero _ (ne_of_gt hY)
+    · exact h40
   have hfd : (6).Full d := by
     apply full_absorb
-    · exact full_pow hq.ne_zero
-    · exact full_pow_multiple 6 30 5 (by decide)
-    · positivity
-    · positivity
-    · norm_num [Y]
+    · rw [hXeq]; exact full_pow hq.ne_zero
+    · rw [hYeq]; exact full_pow_multiple 6 B 5 (ne_of_gt hB)
+    · exact ne_of_gt hX
+    · exact pow_ne_zero _ (ne_of_gt hY)
+    · exact h12five
   refine ⟨S, ⟨by simpa using hcard,hgcd,?_,?_⟩,?_⟩
   · rw [hsum]
-    exact full_pow (by positivity)
+    exact full_pow (ne_of_gt (Nat.add_pos_left hX _))
   · intro s hs
     change s ∈ ({a,b,c,d} : Finset ℕ) at hs
     simp only [Finset.mem_insert,Finset.mem_singleton] at hs
@@ -374,9 +372,20 @@ theorem six_full_unbounded (M : ℕ) :
     · exact ⟨hc0,hfc⟩
     · exact ⟨hd0,hfd⟩
   · rw [hsum]
-    have hM : M < q := by omega
     have hqsum : q ≤ X+Y := by omega
-    exact hM.trans_le (hqsum.trans (self_le_six_pow _ (by positivity)))
+    exact hM.trans_le (hqsum.trans (self_le_six_pow _ (Nat.add_pos_left hX _)))
+
+/-- Four distinct positive six-full summands with arbitrarily large total. -/
+set_option maxRecDepth 4096 in
+theorem six_full_unbounded (M : ℕ) :
+    ∃ S ∈ Erdos939Sums 6, M < ∑ s ∈ S, s := by
+  obtain ⟨q,hqbound,hq⟩ := Nat.exists_infinite_primes (M+1000*30^6+1)
+  have hqX := self_le_six_pow q hq.pos
+  have hqB : 30 < q := by omega
+  have hM : M < q := by omega
+  have hlarge : 1000*30^6 < q^6 := by omega
+  exact six_full_family M q 30 (q^6) (30^6) hq (by decide) hqB hM
+    rfl rfl hlarge (by norm_num) (by norm_num) (by norm_num)
 
 /-- Infinitely many solutions already at r = 6. -/
 theorem six_full_infinite : (Erdos939Sums 6).Infinite := by
