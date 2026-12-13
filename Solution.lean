@@ -39,6 +39,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Data.Nat.PrimeFin
+import Mathlib.Tactic
+import Mathlib.Data.Nat.Prime.Infinite
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.NormNum.GCD
 
@@ -198,7 +201,201 @@ theorem erdos_939.variants.eight : (Erdos939Sums 8).Nonempty := by
       apply full_mul _ _ (by norm_num) (by norm_num) <;>
         exact full_prime_pow (by decide) (by norm_num)
 
+/-! ### Refutation of universal finiteness by an unbounded six-full family
+
+Exact target: FormalConjectures/ErdosProblems/939.lean,
+erdos_939.variants.finite. The binomial construction is attributed
+in the upstream statement to GPT-5.5 Pro prompted by Liam Price.
+The prime-support proof uses the invariant method of DAO42
+(yuj1r0/dao42 at 745cc46d48b08a2cacc2753bbeac0c94983cbe9e),
+independently implemented; no donor code imported.
+-/
+
+/-- A coefficient supported on the last factor introduces no new primes. -/
+private theorem full_absorb {r c x y : ℕ} (hx : r.Full x) (hy : r.Full y)
+    (hx0 : x ≠ 0) (hy0 : y ≠ 0) (hc : c ∣ y) :
+    r.Full (c * x * y) := by
+  intro p hp
+  obtain ⟨hprime, hdvd, -⟩ := Nat.mem_primeFactors.mp hp
+  rcases hprime.dvd_mul.mp hdvd with h | h
+  · rcases hprime.dvd_mul.mp h with h | h
+    · exact Dvd.dvd.mul_left
+        (hy p (Nat.mem_primeFactors.mpr ⟨hprime,h.trans hc,hy0⟩)) (c*x)
+    · exact Dvd.dvd.mul_right
+        (Dvd.dvd.mul_left (hx p (Nat.mem_primeFactors.mpr ⟨hprime,h,hx0⟩)) c) y
+  · exact Dvd.dvd.mul_left
+      (hy p (Nat.mem_primeFactors.mpr ⟨hprime,h,hy0⟩)) (c*x)
+
+private theorem full_pow_multiple (r a j : ℕ) (ha : a ≠ 0) :
+    r.Full ((a^r)^j) := by
+  rw [← pow_mul, Nat.mul_comm r j, pow_mul]
+  exact full_pow (pow_ne_zero _ ha)
+
+private theorem self_le_six_pow (a : ℕ) (ha : 0 < a) : a ≤ a^6 := by
+  have hpow : 0 < a^5 := by positivity
+  calc
+    a = a*1 := by simp
+    _ ≤ a*a^5 := Nat.mul_le_mul_left a (by omega)
+    _ = a^6 := by ring
+
+/-- Four distinct positive six-full summands, coprime as a set, with
+six-full total, exceeding any prescribed bound. -/
+theorem six_full_unbounded (M : ℕ) :
+    ∃ S ∈ Erdos939Sums 6, M < ∑ s ∈ S, s := by
+  classical
+  obtain ⟨q,hqbound,hq⟩ := Nat.exists_infinite_primes (M+1000*30^6+1)
+  let X : ℕ := q^6
+  let Y : ℕ := 30^6
+  let a : ℕ := (X-Y)^6
+  let b : ℕ := 12*X^5*Y
+  let c : ℕ := 40*X^3*Y^3
+  let d : ℕ := 12*X*Y^5
+  let S : Finset ℕ := {a,b,c,d}
+  have hqX : q ≤ X := self_le_six_pow q hq.pos
+  have hY : 0 < Y := by norm_num [Y]
+  have hlarge : 1000*Y < X := by
+    dsimp [Y] at *
+    omega
+  have hYX : Y < X := by omega
+  have hX : 0 < X := by omega
+  have hZ : 0 < X-Y := by omega
+  have ha0 : 0 < a := by dsimp [a]; positivity
+  have hb0 : 0 < b := by dsimp [b]; positivity
+  have hc0 : 0 < c := by dsimp [c]; positivity
+  have hd0 : 0 < d := by dsimp [d]; positivity
+  have hhalf : X ≤ 2*(X-Y) := by omega
+  have hpow : X^5 ≤ (2*(X-Y))^5 := by gcongr
+  have hcoeff : 12*Y*2^5 < X-Y := by omega
+  have hba : b < a := by
+    calc
+      b = (12*Y)*X^5 := by dsimp [b]; ring
+      _ ≤ (12*Y)*(2*(X-Y))^5 := Nat.mul_le_mul_left _ hpow
+      _ = (12*Y*2^5)*(X-Y)^5 := by ring
+      _ < (X-Y)*(X-Y)^5 := Nat.mul_lt_mul_of_pos_right hcoeff (by positivity)
+      _ = a := by dsimp [a]; ring
+  have htwo : 2*Y < X := by omega
+  have hsq : 4*Y^2 < X^2 := by
+    calc
+      4*Y^2 = (2*Y)^2 := by ring
+      _ < X^2 := by gcongr
+  have hYsq : 0 < Y^2 := by positivity
+  have hcb : c < b := by
+    have h : 40*Y^2 < 12*X^2 := by omega
+    calc
+      c = (40*Y^2)*(X^3*Y) := by dsimp [c]; ring
+      _ < (12*X^2)*(X^3*Y) := Nat.mul_lt_mul_of_pos_right h (by positivity)
+      _ = b := by dsimp [b]; ring
+  have hdc : d < c := by
+    have h : 12*Y^2 < 40*X^2 := by omega
+    calc
+      d = (12*Y^2)*(X*Y^3) := by dsimp [d]; ring
+      _ < (40*X^2)*(X*Y^3) := Nat.mul_lt_mul_of_pos_right h (by positivity)
+      _ = c := by dsimp [c]; ring
+  have hab : a ≠ b := ne_of_gt hba
+  have hac : a ≠ c := ne_of_gt (hcb.trans hba)
+  have had : a ≠ d := ne_of_gt (hdc.trans (hcb.trans hba))
+  have hbc : b ≠ c := ne_of_gt hcb
+  have hbd : b ≠ d := ne_of_gt (hdc.trans hcb)
+  have hcd : c ≠ d := ne_of_gt hdc
+  have hcard : S.card = 4 := by
+    simp [S,hab,hac,had,hbc,hbd,hcd]
+  have hcop : Nat.Coprime a b := by
+    apply Nat.coprime_of_dvd'
+    intro p hp hpa hpb
+    have hpZ : p ∣ X-Y := hp.dvd_of_dvd_pow (show p ∣ (X-Y)^6 from hpa)
+    have hpb' : p ∣ 12*X^5*Y := hpb
+    have hXY : p ∣ X ∨ p ∣ Y := by
+      rcases hp.dvd_mul.mp hpb' with h | h
+      · rcases hp.dvd_mul.mp h with h | h
+        · exact Or.inr (h.trans (by norm_num [Y] : 12 ∣ Y))
+        · exact Or.inl (hp.dvd_of_dvd_pow h)
+      · exact Or.inr h
+    have hboth : p ∣ X ∧ p ∣ Y := by
+      rcases hXY with h | h
+      · refine ⟨h, ?_⟩
+        have hh := Nat.dvd_sub h hpZ
+        rwa [show X-(X-Y)=Y by omega] at hh
+      · refine ⟨?_, h⟩
+        have hh := Nat.dvd_add hpZ h
+        rwa [Nat.sub_add_cancel (le_of_lt hYX)] at hh
+    have hpq : p ∣ q := hp.dvd_of_dvd_pow (show p ∣ q^6 from hboth.1)
+    have hp30 : p ∣ 30 := hp.dvd_of_dvd_pow (show p ∣ 30^6 from hboth.2)
+    rcases (Nat.dvd_prime hq).mp hpq with h | h
+    · exact h ▸ dvd_refl 1
+    · have hp_le := Nat.le_of_dvd (by decide : 0 < 30) hp30
+      omega
+  have hgcd : S.Coprime := by
+    have haS : a ∈ S := by simp [S]
+    have hbS : b ∈ S := by simp [S]
+    have hgA : S.gcd id ∣ a := Finset.gcd_dvd haS
+    have hgB : S.gcd id ∣ b := Finset.gcd_dvd hbS
+    have hg := Nat.dvd_gcd hgA hgB
+    change Nat.gcd a b = 1 at hcop
+    rw [hcop] at hg
+    exact Nat.dvd_one.mp hg
+  have hsum : (∑ s ∈ S, s) = (X+Y)^6 := by
+    have hs : (∑ s ∈ S, s) = a+b+c+d := by
+      simp [S,hab,hac,had,hbc,hbd,hcd,Finset.sum_insert,add_assoc]
+    rw [hs]
+    have key (z y : ℕ) : z^6 + 12*(z+y)^5*y + 40*(z+y)^3*y^3 +
+        12*(z+y)*y^5 = ((z+y)+y)^6 := by ring
+    simpa only [a,b,c,d,Nat.sub_add_cancel (le_of_lt hYX)] using key (X-Y) Y
+  have hfa : (6).Full a := full_pow (ne_of_gt hZ)
+  have hfb : (6).Full b := by
+    apply full_absorb
+    · exact full_pow_multiple 6 q 5 hq.ne_zero
+    · exact full_pow (by decide : (30:ℕ) ≠ 0)
+    · positivity
+    · positivity
+    · norm_num [Y]
+  have hfc : (6).Full c := by
+    apply full_absorb
+    · exact full_pow_multiple 6 q 3 hq.ne_zero
+    · exact full_pow_multiple 6 30 3 (by decide)
+    · positivity
+    · positivity
+    · norm_num [Y]
+  have hfd : (6).Full d := by
+    apply full_absorb
+    · exact full_pow hq.ne_zero
+    · exact full_pow_multiple 6 30 5 (by decide)
+    · positivity
+    · positivity
+    · norm_num [Y]
+  refine ⟨S, ⟨by simpa using hcard,hgcd,?_,?_⟩,?_⟩
+  · rw [hsum]
+    exact full_pow (by positivity)
+  · intro s hs
+    change s ∈ ({a,b,c,d} : Finset ℕ) at hs
+    simp only [Finset.mem_insert,Finset.mem_singleton] at hs
+    rcases hs with rfl | rfl | rfl | rfl
+    · exact ⟨ha0,hfa⟩
+    · exact ⟨hb0,hfb⟩
+    · exact ⟨hc0,hfc⟩
+    · exact ⟨hd0,hfd⟩
+  · rw [hsum]
+    have hM : M < q := by omega
+    have hqsum : q ≤ X+Y := by omega
+    exact hM.trans_le (hqsum.trans (self_le_six_pow _ (by positivity)))
+
+/-- Infinitely many solutions already at r = 6. -/
+theorem six_full_infinite : (Erdos939Sums 6).Infinite := by
+  intro hfinite
+  have hbdd := (hfinite.image (fun S : Finset ℕ => ∑ s ∈ S, s)).bddAbove
+  obtain ⟨M,hM⟩ := bddAbove_def.mp hbdd
+  obtain ⟨S,hS,hgt⟩ := six_full_unbounded M
+  exact (not_lt_of_ge (hM _ ⟨S,hS,rfl⟩)) hgt
+
+/-- Exact Formal Conjectures refutation of universal finiteness. -/
+theorem erdos_939.variants.finite : ¬ ∀ r ≥ 4, (Erdos939Sums r).Finite := by
+  intro h
+  exact six_full_infinite (h 6 (by decide))
+
 end Erdos939
 
 #print axioms Erdos939.erdos_939.variants.seven
 #print axioms Erdos939.erdos_939.variants.eight
+
+#print axioms Erdos939.six_full_unbounded
+#print axioms Erdos939.six_full_infinite
+#print axioms Erdos939.erdos_939.variants.finite
