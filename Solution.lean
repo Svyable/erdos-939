@@ -238,9 +238,9 @@ private theorem self_le_six_pow (a : ℕ) (ha : 0 < a) : a ≤ a^6 := by
     _ ≤ a*a^5 := Nat.mul_le_mul_left a (by omega)
     _ = a^6 := by ring
 
-/-- Symbolic construction, separating number-theoretic certificates from numerical specialization. -/
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1000000 in
+/-- Symbolic construction, separating number-theoretic certificates from numerical specialization. -/
 private theorem six_full_family (M q B X Y : ℕ)
     (hq : q.Prime) (hB : 0 < B) (hqB : B < q) (hM : M < q)
     (hXeq : X = q^6) (hYeq : Y = B^6) (hlarge : 1000*Y < X)
@@ -375,8 +375,8 @@ private theorem six_full_family (M q B X Y : ℕ)
     have hqsum : q ≤ X+Y := by omega
     exact hM.trans_le (hqsum.trans (self_le_six_pow _ (Nat.add_pos_left hX _)))
 
-/-- Four distinct positive six-full summands with arbitrarily large total. -/
 set_option maxRecDepth 4096 in
+/-- Four distinct positive six-full summands with arbitrarily large total. -/
 theorem six_full_unbounded (M : ℕ) :
     ∃ S ∈ Erdos939Sums 6, M < ∑ s ∈ S, s := by
   obtain ⟨q,hqbound,hq⟩ := Nat.exists_infinite_primes (M+1000*30^6+1)
