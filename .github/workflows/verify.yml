@@ -23,4 +23,17 @@ jobs:
         run: |
           lake env lean Solution.lean > /tmp/axioms.txt 2>&1
           cat /tmp/axioms.txt
-          grep -q "depends on axioms: \[propext, Classical.choice, Quot.sound\]" /tmp/axioms.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s = Path("/tmp/axioms.txt").read_text()
+          expected = ["Erdos939.erdos_939.variants.seven", "Erdos939.erdos_939.variants.eight", "Erdos939.six_full_unbounded", "Erdos939.six_full_infinite", "Erdos939.erdos_939.variants.finite"]
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name in expected:
+              match = re.search(r"'" + re.escape(name) + r"' depends on axioms: \[([^\]]*)\]", s)
+              if match:
+                  assert {a.strip() for a in match.group(1).split(",") if a.strip()} <= allowed, match.group(0)
+              else:
+                  assert "'" + name + "' does not depend on any axioms" in s, name
+          print("All five named declarations audited")
+          PY

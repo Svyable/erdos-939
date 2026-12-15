@@ -26,6 +26,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.GCDMonoid.Finset
 import Mathlib.Algebra.GCDMonoid.Nat
 import Mathlib.Data.Nat.PrimeFin
+import Mathlib.Data.Set.Finite.Lattice
 
 namespace Nat
 
@@ -75,6 +76,10 @@ That is a stronger result than this statement, which asks for the $r - 2 = 6$ su
 `Erdos939Sums`.
 -/
 theorem erdos_939.variants.eight : (Erdos939Sums 8).Nonempty := by
+  sorry
+
+/-- Exact refutation of universal finiteness (Formal Conjectures 939). -/
+theorem erdos_939.variants.finite : ¬ ∀ r ≥ 4, (Erdos939Sums r).Finite := by
   sorry
 
 end Erdos939
